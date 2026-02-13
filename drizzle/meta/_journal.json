@@ -1,0 +1,34 @@
+{
+  "version": "7",
+  "dialect": "mysql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "5",
+      "when": 1770929960230,
+      "tag": "0000_flashy_blonde_phantom",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "5",
+      "when": 1770930342283,
+      "tag": "0001_omniscient_trish_tilby",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "5",
+      "when": 1770932931953,
+      "tag": "0002_volatile_gladiator",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "5",
+      "when": 1770963422914,
+      "tag": "0003_lumpy_sasquatch",
+      "breakpoints": true
+    }
+  ]
+}

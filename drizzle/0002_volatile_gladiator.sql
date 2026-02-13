@@ -1,0 +1,63 @@
+CREATE TABLE `batch_jobs` (
+	`id` int AUTO_INCREMENT NOT NULL,
+	`userId` int NOT NULL,
+	`projectId` int,
+	`name` varchar(255) NOT NULL,
+	`description` text,
+	`type` enum('image_batch','video_batch','audio_batch','mixed_batch') NOT NULL,
+	`status` enum('queued','processing','completed','failed','paused','cancelled') NOT NULL DEFAULT 'queued',
+	`totalTasks` int NOT NULL,
+	`completedTasks` int DEFAULT 0,
+	`failedTasks` int DEFAULT 0,
+	`overallProgress` int DEFAULT 0,
+	`priority` int DEFAULT 5,
+	`estimatedDuration` int,
+	`actualDuration` int,
+	`startedAt` timestamp,
+	`completedAt` timestamp,
+	`createdAt` timestamp NOT NULL DEFAULT (now()),
+	`updatedAt` timestamp NOT NULL DEFAULT (now()) ON UPDATE CURRENT_TIMESTAMP,
+	CONSTRAINT `batch_jobs_id` PRIMARY KEY(`id`)
+);
+--> statement-breakpoint
+CREATE TABLE `batch_statistics` (
+	`id` int AUTO_INCREMENT NOT NULL,
+	`batchJobId` int NOT NULL,
+	`userId` int NOT NULL,
+	`totalTokensUsed` int DEFAULT 0,
+	`totalCost` decimal(10,4) DEFAULT '0',
+	`averageProcessingTime` int,
+	`successRate` float DEFAULT 0,
+	`failureRate` float DEFAULT 0,
+	`queueWaitTime` int,
+	`totalExecutionTime` int,
+	`createdAt` timestamp NOT NULL DEFAULT (now()),
+	`updatedAt` timestamp NOT NULL DEFAULT (now()) ON UPDATE CURRENT_TIMESTAMP,
+	CONSTRAINT `batch_statistics_id` PRIMARY KEY(`id`),
+	CONSTRAINT `batch_statistics_batchJobId_unique` UNIQUE(`batchJobId`)
+);
+--> statement-breakpoint
+CREATE TABLE `queue_tasks` (
+	`id` int AUTO_INCREMENT NOT NULL,
+	`batchJobId` int NOT NULL,
+	`userId` int NOT NULL,
+	`mediaId` int,
+	`taskIndex` int NOT NULL,
+	`type` enum('image_generation','video_generation','audio_generation','sound_effects') NOT NULL,
+	`prompt` text NOT NULL,
+	`parameters` json,
+	`status` enum('pending','processing','completed','failed','skipped') NOT NULL DEFAULT 'pending',
+	`progress` int DEFAULT 0,
+	`priority` int DEFAULT 5,
+	`retryCount` int DEFAULT 0,
+	`maxRetries` int DEFAULT 3,
+	`errorMessage` text,
+	`result` json,
+	`estimatedDuration` int,
+	`actualDuration` int,
+	`startedAt` timestamp,
+	`completedAt` timestamp,
+	`createdAt` timestamp NOT NULL DEFAULT (now()),
+	`updatedAt` timestamp NOT NULL DEFAULT (now()) ON UPDATE CURRENT_TIMESTAMP,
+	CONSTRAINT `queue_tasks_id` PRIMARY KEY(`id`)
+);

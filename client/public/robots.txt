@@ -1,0 +1,13 @@
+# Multimodal AI Hub - robots.txt
+# Allow all search engines to crawl the site
+
+User-agent: *
+Allow: /
+Disallow: /api/
+Disallow: /api/trpc/
+
+# Sitemap location
+Sitemap: https://multimodal-ai-hub.manus.space/sitemap.xml
+
+# Crawl-delay for polite crawling
+Crawl-delay: 1

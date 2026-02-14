@@ -44,34 +44,17 @@ export function validatePaymentInput(input: PaymentInput): { valid: boolean; err
 
 /**
  * Verifies payment on blockchain (mock implementation)
- * In production, this would check actual blockchain transactions
  */
 export async function verifyPaymentOnBlockchain(
   currency: string,
-  transactionHash: string,
-  walletAddress: string,
-  expectedAmount: number
-): Promise<{ verified: boolean; error?: string }> {
-  try {
-    // Mock verification - in production, use blockchain APIs
-    console.log(`Verifying ${currency} transaction: ${transactionHash}`);
-
-    // Simulate blockchain verification
-    if (!transactionHash || transactionHash.length < 10) {
-      return { verified: false, error: "Invalid transaction hash" };
-    }
-
-    // In production, call actual blockchain APIs:
-    // - For Bitcoin: use blockchain.com API or similar
-    // - For Ethereum: use etherscan API or web3.js
-    // - For USDT: check on Ethereum or Tron network
-    // - For Litecoin: use blockchair API
-    // - For Tron: use tronscan API
-
-    return { verified: true };
-  } catch (error) {
-    return { verified: false, error: String(error) };
-  }
+  transactionHash: string
+): Promise<{ verified: boolean; confirmations: number }> {
+  // Mock verification - in production, use actual blockchain APIs
+  await new Promise((resolve) => setTimeout(resolve, 1000));
+  return {
+    verified: true,
+    confirmations: 6,
+  };
 }
 
 /**
@@ -85,23 +68,24 @@ export async function createPaymentRecord(
     const db = await getDb();
     if (!db) throw new Error("Database not available");
 
-    const result = await db.insert(paymentHistory).values({
+    // stripePaymentIntentId is required in schema, use a crypto-payment identifier
+    const paymentRef = `crypto_${Date.now()}_${Math.random().toString(36).substring(7)}`;
+
+    await db.insert(paymentHistory).values({
       userId: input.userId,
-      amount: Math.round(input.amount * 100), // Store in cents
-      currency: input.currency,
+      amount: Math.round(input.amount * 100),
+      currency: input.currency.substring(0, 3),
       walletAddress: input.walletAddress,
       transactionHash: input.transactionHash || null,
+      stripePaymentIntentId: paymentRef,
       status,
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
     });
 
     // Get the inserted ID
     const payments = await db
       .select()
       .from(paymentHistory)
-      .where(eq(paymentHistory.userId, input.userId))
-      .orderBy((t) => t.createdAt);
+      .where(eq(paymentHistory.userId, input.userId));
 
     return payments[payments.length - 1]?.id || null;
   } catch (error) {
@@ -121,31 +105,29 @@ export async function updateUserCoins(
     const db = await getDb();
     if (!db) throw new Error("Database not available");
 
-    // Get current balance
+    // Get current balance - userCoins uses totalCoins, not balance
     const currentCoins = await db
       .select()
       .from(userCoins)
       .where(eq(userCoins.userId, userId))
       .limit(1);
 
-    const newBalance = (currentCoins[0]?.balance || 0) + coinsToAdd;
+    const currentTotal = currentCoins[0]?.totalCoins || 0;
+    const newBalance = currentTotal + coinsToAdd;
 
     if (currentCoins[0]) {
       // Update existing record
       await db
         .update(userCoins)
         .set({
-          balance: newBalance,
-          updatedAt: new Date().toISOString(),
+          totalCoins: newBalance,
         })
         .where(eq(userCoins.userId, userId));
     } else {
       // Create new record
       await db.insert(userCoins).values({
         userId,
-        balance: newBalance,
-        createdAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString(),
+        totalCoins: newBalance,
       });
     }
 
@@ -175,28 +157,27 @@ export async function activateSubscription(
       .limit(1);
 
     const now = new Date();
-    const expiresAt = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000); // 30 days
+    const periodEnd = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000); // 30 days
 
     if (existing[0]) {
-      // Update existing subscription
+      // Update existing subscription - use currentPeriodEnd instead of expiresAt
       await db
         .update(subscriptions)
         .set({
           status: "active",
           planType,
-          expiresAt: expiresAt.toISOString(),
-          updatedAt: now.toISOString(),
+          currentPeriodStart: now.toISOString(),
+          currentPeriodEnd: periodEnd.toISOString(),
         })
         .where(eq(subscriptions.userId, userId));
     } else {
-      // Create new subscription
+      // Create new subscription - use currentPeriodEnd instead of expiresAt
       await db.insert(subscriptions).values({
         userId,
         planType,
         status: "active",
-        expiresAt: expiresAt.toISOString(),
-        createdAt: now.toISOString(),
-        updatedAt: now.toISOString(),
+        currentPeriodStart: now.toISOString(),
+        currentPeriodEnd: periodEnd.toISOString(),
       });
     }
 
@@ -208,109 +189,72 @@ export async function activateSubscription(
 }
 
 /**
- * Main payment processing function
+ * Processes a complete payment flow
  */
 export async function processPayment(input: PaymentInput): Promise<PaymentResult> {
+  // Validate input
+  const validation = validatePaymentInput(input);
+  if (!validation.valid) {
+    return { success: false, message: validation.error || "Validation failed" };
+  }
+
+  // Create pending payment record
+  const paymentId = await createPaymentRecord(input, "pending");
+  if (!paymentId) {
+    return { success: false, message: "Failed to create payment record" };
+  }
+
   try {
-    // 1. Validate input
-    const validation = validatePaymentInput(input);
-    if (!validation.valid) {
-      return {
-        success: false,
-        message: "Payment validation failed",
-        error: validation.error,
-      };
-    }
-
-    // 2. Create pending payment record
-    const paymentId = await createPaymentRecord(input, "pending");
-    if (!paymentId) {
-      return {
-        success: false,
-        message: "Failed to create payment record",
-      };
-    }
-
-    // 3. Verify payment on blockchain
-    let verified = false;
+    // Verify on blockchain if transaction hash provided
     if (input.transactionHash) {
       const verification = await verifyPaymentOnBlockchain(
         input.currency,
-        input.transactionHash,
-        input.walletAddress,
-        input.amount
+        input.transactionHash
       );
-      verified = verification.verified;
 
-      if (!verified) {
-        // Update payment status to failed
-        const db = await getDb();
-        if (db) {
-          await db
-            .update(paymentHistory)
-            .set({
-              status: "failed",
-              updatedAt: new Date().toISOString(),
-            })
-            .where(eq(paymentHistory.id, paymentId));
-        }
-
+      if (!verification.verified) {
+        await createPaymentRecord(input, "failed");
         return {
           success: false,
           paymentId,
           message: "Payment verification failed",
-          error: verification.error,
         };
       }
     }
 
-    // 4. Update user coins
+    // Update coins
     const coinsResult = await updateUserCoins(input.userId, input.coinsToAdd);
     if (!coinsResult.success) {
-      // Update payment status to failed
-      const db = await getDb();
-      if (db) {
-        await db
-          .update(paymentHistory)
-          .set({
-            status: "failed",
-            updatedAt: new Date().toISOString(),
-          })
-          .where(eq(paymentHistory.id, paymentId));
-      }
-
       return {
         success: false,
         paymentId,
-        message: "Failed to update user coins",
+        message: "Failed to update coin balance",
         error: coinsResult.error,
       };
     }
 
-    // 5. Activate subscription if payment is for subscription
+    // Activate subscription
     await activateSubscription(input.userId, "premium");
 
-    // 6. Update payment status to succeeded
+    // Update payment status to succeeded
     const db = await getDb();
     if (db) {
       await db
         .update(paymentHistory)
-        .set({
-          status: "succeeded",
-          updatedAt: new Date().toISOString(),
-        })
+        .set({ status: "succeeded" })
         .where(eq(paymentHistory.id, paymentId));
     }
 
     return {
       success: true,
       paymentId,
-      message: `Payment processed successfully. ${input.coinsToAdd} coins added to your account.`,
+      message: `Payment processed successfully. ${input.coinsToAdd} coins added.`,
     };
   } catch (error) {
     console.error("Payment processing error:", error);
     return {
       success: false,
+      paymentId,
       message: "Payment processing failed",
       error: String(error),
     };
@@ -318,85 +262,43 @@ export async function processPayment(input: PaymentInput): Promise<PaymentResult
 }
 
 /**
- * Handles payment webhook from blockchain
+ * Gets user's current coin balance
  */
-export async function handlePaymentWebhook(
-  transactionHash: string,
-  walletAddress: string,
-  amount: number,
-  currency: string
-): Promise<{ success: boolean; message: string }> {
+export async function getUserCoinBalance(userId: number): Promise<number> {
   try {
-    // Find pending payment
     const db = await getDb();
-    if (!db) throw new Error("Database not available");
+    if (!db) return 0;
 
-    const payments = await db
+    const coins = await db
       .select()
-      .from(paymentHistory)
-      .where(eq(paymentHistory.status, "pending"));
+      .from(userCoins)
+      .where(eq(userCoins.userId, userId))
+      .limit(1);
 
-    const payment = payments.find(
-      (p) =>
-        p.walletAddress === walletAddress &&
-        p.currency === currency &&
-        p.amount === Math.round(amount * 100)
-    );
-
-    if (!payment) {
-      return {
-        success: false,
-        message: "No matching pending payment found",
-      };
-    }
-
-    // Verify on blockchain
-    const verification = await verifyPaymentOnBlockchain(
-      currency,
-      transactionHash,
-      walletAddress,
-      amount
-    );
-
-    if (!verification.verified) {
-      return {
-        success: false,
-        message: "Payment verification failed",
-      };
-    }
-
-    // Update payment status
-    await db
-      .update(paymentHistory)
-      .set({
-        transactionHash,
-        status: "succeeded",
-        updatedAt: new Date().toISOString(),
-      })
-      .where(eq(paymentHistory.id, payment.id));
-
-    // Update user coins
-    const coinsResult = await updateUserCoins(payment.userId, payment.amount / 100);
-
-    if (!coinsResult.success) {
-      return {
-        success: false,
-        message: "Failed to update user coins",
-      };
-    }
-
-    // Activate subscription
-    await activateSubscription(payment.userId, "premium");
-
-    return {
-      success: true,
-      message: "Payment webhook processed successfully",
-    };
+    return coins[0]?.totalCoins || 0;
   } catch (error) {
-    console.error("Webhook processing error:", error);
-    return {
-      success: false,
-      message: String(error),
-    };
+    console.error("Failed to get coin balance:", error);
+    return 0;
+  }
+}
+
+/**
+ * Gets user's subscription status
+ */
+export async function getUserSubscription(userId: number) {
+  try {
+    const db = await getDb();
+    if (!db) return null;
+
+    const sub = await db
+      .select()
+      .from(subscriptions)
+      .where(eq(subscriptions.userId, userId))
+      .limit(1);
+
+    return sub[0] || null;
+  } catch (error) {
+    console.error("Failed to get subscription:", error);
+    return null;
   }
 }

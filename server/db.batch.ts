@@ -60,7 +60,7 @@ export async function updateBatchJob(batchId: number, updates: Partial<InsertBat
     .update(batchJobs)
     .set({
       ...updates,
-      updatedAt: new Date(),
+      updatedAt: new Date().toISOString(),
     })
     .where(eq(batchJobs.id, batchId));
 }
@@ -121,7 +121,7 @@ export async function updateQueueTask(taskId: number, updates: Partial<InsertQue
     .update(queueTasks)
     .set({
       ...updates,
-      updatedAt: new Date(),
+      updatedAt: new Date().toISOString(),
     })
     .where(eq(queueTasks.id, taskId));
 }
@@ -155,7 +155,7 @@ export async function updateBatchStatistics(batchId: number, updates: Partial<In
     .update(batchStatistics)
     .set({
       ...updates,
-      updatedAt: new Date(),
+      updatedAt: new Date().toISOString(),
     })
     .where(eq(batchStatistics.batchJobId, batchId));
 }

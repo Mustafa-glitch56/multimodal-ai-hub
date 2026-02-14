@@ -3,7 +3,7 @@
  * تتبع فوري للإحالات مع حساب العمولات التلقائي
  */
 
-import { db } from "../db";
+import { getDb } from "../db";
 import { referralProgram, referralCommissions, users, subscriptions } from "../../drizzle/schema";
 import { eq, and, gte, lte, desc } from "drizzle-orm";
 import crypto from "crypto";
@@ -57,6 +57,9 @@ export function generateReferralCode(): string {
  */
 export async function createReferralCode(userId: number): Promise<string> {
   try {
+    const db = await getDb();
+    if (!db) throw new Error("Database not available");
+
     const existingReferral = await db
       .select()
       .from(referralProgram)
@@ -70,6 +73,7 @@ export async function createReferralCode(userId: number): Promise<string> {
     const referralCode = generateReferralCode();
     const expiresAt = new Date();
     expiresAt.setDate(expiresAt.getDate() + REFERRAL_EXPIRY_DAYS);
+    const expiresAtString = expiresAt.toISOString();
 
     await db.insert(referralProgram).values({
       referrerId: userId,
@@ -77,7 +81,7 @@ export async function createReferralCode(userId: number): Promise<string> {
       status: "pending",
       commissionAmount: 0,
       commissionCurrency: "coins",
-      expiresAt: expiresAt.toISOString(),
+      expiresAt: expiresAtString,
     });
 
     return referralCode;
@@ -101,6 +105,9 @@ export async function validateReferralCode(
   error?: string;
 }> {
   try {
+    const db = await getDb();
+    if (!db) throw new Error("Database not available");
+
     const referral = await db
       .select()
       .from(referralProgram)
@@ -150,6 +157,9 @@ export async function processSuccessfulReferral(
   error?: string;
 }> {
   try {
+    const db = await getDb();
+    if (!db) throw new Error("Database not available");
+
     // التحقق من الرمز
     const validation = await validateReferralCode(referralCode);
     if (!validation.valid) {
@@ -197,6 +207,9 @@ export async function processSuccessfulReferral(
  */
 export async function getReferralStats(userId: number): Promise<ReferralStats> {
   try {
+    const db = await getDb();
+    if (!db) throw new Error("Database not available");
+
     // الحصول على رمز الإحالة
     const referrals = await db
       .select()
@@ -259,6 +272,9 @@ export async function getReferralHistory(
   limit = 50
 ): Promise<any[]> {
   try {
+    const db = await getDb();
+    if (!db) throw new Error("Database not available");
+
     const referrals = await db
       .select()
       .from(referralProgram)
@@ -307,6 +323,9 @@ export async function claimCommission(
   error?: string;
 }> {
   try {
+    const db = await getDb();
+    if (!db) throw new Error("Database not available");
+
     const commission = await db
       .select()
       .from(referralCommissions)

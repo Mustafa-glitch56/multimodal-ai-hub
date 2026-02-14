@@ -9,6 +9,9 @@ import { imageRouter } from "./routers/image";
 import { videoRouter } from "./routers/video";
 import { audioRouter } from "./routers/audio";
 import { batchRouter } from "./routers/batch";
+import { userRouter } from "./routers/user";
+import { advancedPaymentsRouter } from "./routers/advancedPayments";
+import { hybridMediaRouter } from "./routers/hybridMedia";
 
 export const appRouter = router({
   system: systemRouter,
@@ -29,6 +32,9 @@ export const appRouter = router({
   video: videoRouter,
   audio: audioRouter,
   batch: batchRouter,
+  user: userRouter,
+  advancedPayments: advancedPaymentsRouter,
+  hybridMedia: hybridMediaRouter,
 });
 
 export type AppRouter = typeof appRouter;

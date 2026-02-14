@@ -25,6 +25,7 @@ import WalletIntegration from "./pages/WalletIntegration";
 import MediaCreation from "./pages/MediaCreation";
 import HybridMediaStudio from "./pages/HybridMediaStudio";
 import AdvancedPaymentSystem from "./pages/AdvancedPaymentSystem";
+import { UserSettings } from "./pages/UserSettings";
 import MainLayout from "./components/MainLayout";
 
 function Router() {
@@ -51,6 +52,7 @@ function Router() {
       <Route path="/media-creation" component={MediaCreation} />
       <Route path="/hybrid-media-studio" component={HybridMediaStudio} />
       <Route path="/advanced-payment" component={AdvancedPaymentSystem} />
+      <Route path="/user-settings" component={UserSettings} />
       <Route path={"/404"} component={NotFound} />
       {/* Final fallback route */}
       <Route component={NotFound} />

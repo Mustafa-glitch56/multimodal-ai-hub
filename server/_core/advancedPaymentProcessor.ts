@@ -3,7 +3,7 @@
  * تأكيد فوري من Blockchain وتحديث تلقائي للرصيد
  */
 
-import { db } from "../db";
+import { getDb } from "../db";
 import {
   cryptoPayments,
   coinTransactions,
@@ -241,6 +241,9 @@ export async function createPaymentRequest(
   error?: string;
 }> {
   try {
+    const db = await getDb();
+    if (!db) throw new Error("Database not available");
+
     // التحقق من المستخدم
     const user = await db
       .select()
@@ -290,6 +293,9 @@ export async function confirmPayment(
   transactionHash: string
 ): Promise<PaymentConfirmation> {
   try {
+    const db = await getDb();
+    if (!db) throw new Error("Database not available");
+
     // الحصول على بيانات الدفع
     const payment = await db
       .select()
@@ -373,6 +379,9 @@ export async function addCoinsToUser(
   type: "crypto_payment" | "referral" | "admin_adjustment" = "crypto_payment"
 ): Promise<boolean> {
   try {
+    const db = await getDb();
+    if (!db) throw new Error("Database not available");
+
     // إضافة معاملة العملات
     await db.insert(coinTransactions).values({
       userId,
@@ -400,6 +409,9 @@ export async function addCoinsToUser(
  */
 async function updateSubscriptionIfNeeded(userId: number): Promise<void> {
   try {
+    const db = await getDb();
+    if (!db) throw new Error("Database not available");
+
     const userSubs = await db
       .select()
       .from(subscriptions)
@@ -445,6 +457,9 @@ async function updateSubscriptionIfNeeded(userId: number): Promise<void> {
  */
 export async function getPaymentStatus(paymentId: number): Promise<PaymentStatus | null> {
   try {
+    const db = await getDb();
+    if (!db) throw new Error("Database not available");
+
     const payment = await db
       .select()
       .from(cryptoPayments)
@@ -479,6 +494,9 @@ export async function getPaymentStatus(paymentId: number): Promise<PaymentStatus
  */
 export async function monitorPendingPayments(): Promise<void> {
   try {
+    const db = await getDb();
+    if (!db) throw new Error("Database not available");
+
     const pendingPayments = await db
       .select()
       .from(cryptoPayments)

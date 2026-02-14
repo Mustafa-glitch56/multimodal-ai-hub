@@ -72,8 +72,8 @@ export default function AdvancedPaymentSystem() {
       });
 
       if (result.success) {
-        setPaymentId(result.paymentId);
-        setMessage(result.message);
+        setPaymentId(result.paymentId || null);
+        setMessage(result.message || "");
         setStep(2);
       } else {
         setError("فشل إنشاء طلب الدفع");
@@ -102,7 +102,7 @@ export default function AdvancedPaymentSystem() {
       });
 
       if (result.success) {
-        setMessage(result.message);
+        setMessage(result.message || "");
         setStep(3);
       } else {
         setError(result.error || "فشل تأكيد الدفع");

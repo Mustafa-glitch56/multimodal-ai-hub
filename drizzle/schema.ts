@@ -21,7 +21,7 @@ export const batchJobPricing = mysqlTable("batchJobPricing", {
 	id: int().autoincrement().notNull(),
 	batchJobId: int().notNull(),
 	totalCoinsRequired: int().notNull(),
-	totalCoinsSpent: int().default(false).notNull(),
+		totalCoinsSpent: int().default(0).notNull(),
 	status: mysqlEnum(['pending','processing','completed','failed']).default('pending').notNull(),
 	createdAt: timestamp({ mode: 'string' }).default('CURRENT_TIMESTAMP').notNull(),
 	updatedAt: timestamp({ mode: 'string' }).defaultNow().onUpdateNow().notNull(),
@@ -36,9 +36,9 @@ export const batchJobs = mysqlTable("batch_jobs", {
 	type: mysqlEnum(['image_batch','video_batch','audio_batch','mixed_batch']).notNull(),
 	status: mysqlEnum(['queued','processing','completed','failed','paused','cancelled']).default('queued').notNull(),
 	totalTasks: int().notNull(),
-	completedTasks: int().default(false),
-	failedTasks: int().default(false),
-	overallProgress: int().default(false),
+		completedTasks: int().default(0),
+		failedTasks: int().default(0),
+		overallProgress: int().default(0),
 	priority: int().default(5),
 	estimatedDuration: int(),
 	actualDuration: int(),
@@ -52,7 +52,7 @@ export const batchStatistics = mysqlTable("batch_statistics", {
 	id: int().autoincrement().notNull(),
 	batchJobId: int().notNull(),
 	userId: int().notNull(),
-	totalTokensUsed: int().default(false),
+		totalTokensUsed: int().default(0),
 	totalCost: decimal({ precision: 10, scale: 4 }).default('0'),
 	averageProcessingTime: int(),
 	successRate: float(),
@@ -93,7 +93,7 @@ export const cryptoPayments = mysqlTable("crypto_payments", {
 	walletAddress: varchar({ length: 255 }).notNull(),
 	transactionHash: varchar({ length: 255 }),
 	status: mysqlEnum(['pending','confirmed','failed','cancelled']).default('pending').notNull(),
-	confirmations: int().default(false).notNull(),
+		confirmations: int().default(0).notNull(),
 	requiredConfirmations: int().notNull(),
 	createdAt: timestamp({ mode: 'string' }).default('CURRENT_TIMESTAMP').notNull(),
 	confirmedAt: timestamp({ mode: 'string' }),
@@ -123,8 +123,8 @@ export const galleryItems = mysqlTable("gallery_items", {
 	galleryDescription: text(),
 	tags: json(),
 	isPublic: boolean().default(false),
-	viewCount: int().default(false),
-	likeCount: int().default(false),
+		viewCount: int().default(0),
+		likeCount: int().default(0),
 	addedAt: timestamp({ mode: 'string' }).default('CURRENT_TIMESTAMP').notNull(),
 	updatedAt: timestamp({ mode: 'string' }).defaultNow().onUpdateNow().notNull(),
 });
@@ -162,7 +162,7 @@ export const generationPresets = mysqlTable("generation_presets", {
 	config: json().notNull(),
 	description: varchar({ length: 500 }),
 	isPublic: boolean().default(false),
-	usageCount: int().default(false),
+		usageCount: int().default(0),
 	createdAt: timestamp({ mode: 'string' }).default('CURRENT_TIMESTAMP').notNull(),
 	updatedAt: timestamp({ mode: 'string' }).defaultNow().onUpdateNow().notNull(),
 });
@@ -174,7 +174,7 @@ export const generationTasks = mysqlTable("generation_tasks", {
 	type: mysqlEnum(['image_generation','video_generation','audio_generation','sound_effects']).notNull(),
 	prompt: text().notNull(),
 	status: mysqlEnum(['pending','processing','completed','failed']).default('pending').notNull(),
-	progress: int().default(false),
+		progress: int().default(0),
 	apiResponse: json(),
 	errorMessage: text(),
 	estimatedDuration: int(),
@@ -189,9 +189,9 @@ export const knowledgeBase = mysqlTable("knowledge_base", {
 	content: text().notNull(),
 	category: varchar({ length: 100 }).notNull(),
 	tags: varchar({ length: 500 }),
-	views: int().default(false).notNull(),
-	helpful: int().default(false).notNull(),
-	notHelpful: int().default(false).notNull(),
+		views: int().default(0).notNull(),
+		helpful: int().default(0).notNull(),
+		notHelpful: int().default(0).notNull(),
 	createdAt: timestamp({ mode: 'string' }).default('CURRENT_TIMESTAMP').notNull(),
 	updatedAt: timestamp({ mode: 'string' }).defaultNow().onUpdateNow().notNull(),
 });
@@ -237,6 +237,8 @@ export const paymentHistory = mysqlTable("paymentHistory", {
 	status: mysqlEnum(['pending','succeeded','failed','cancelled']).notNull(),
 	description: text(),
 	invoiceUrl: text(),
+	walletAddress: varchar({ length: 255 }),
+	transactionHash: varchar({ length: 255 }),
 	createdAt: timestamp({ mode: 'string' }).default('CURRENT_TIMESTAMP').notNull(),
 	updatedAt: timestamp({ mode: 'string' }).defaultNow().onUpdateNow().notNull(),
 },
@@ -267,9 +269,9 @@ export const queueTasks = mysqlTable("queue_tasks", {
 	prompt: text().notNull(),
 	parameters: json(),
 	status: mysqlEnum(['pending','processing','completed','failed','skipped']).default('pending').notNull(),
-	progress: int().default(false),
-	priority: int().default(5),
-	retryCount: int().default(false),
+		progress: int().default(0),
+		priority: int().default(5),
+		retryCount: int().default(0),
 	maxRetries: int().default(3),
 	errorMessage: text(),
 	result: json(),
@@ -298,7 +300,7 @@ export const referralProgram = mysqlTable("referral_program", {
 	referredUserId: int().references(() => users.id),
 	referralCode: varchar({ length: 50 }).notNull(),
 	status: mysqlEnum(['pending','completed','expired']).default('pending').notNull(),
-	commissionAmount: int().default(false).notNull(),
+		commissionAmount: int().default(0).notNull(),
 	commissionCurrency: varchar({ length: 20 }).default('coins').notNull(),
 	createdAt: timestamp({ mode: 'string' }).default('CURRENT_TIMESTAMP').notNull(),
 	completedAt: timestamp({ mode: 'string' }),
@@ -340,7 +342,7 @@ export const supportTickets = mysqlTable("support_tickets", {
 export const userCoins = mysqlTable("userCoins", {
 	id: int().autoincrement().notNull(),
 	userId: int().notNull(),
-	totalCoins: int().default(false).notNull(),
+		totalCoins: int().default(0).notNull(),
 	maxCoins: int().default(1000).notNull(),
 	lastDailyRefill: timestamp({ mode: 'string' }).default('CURRENT_TIMESTAMP').notNull(),
 	createdAt: timestamp({ mode: 'string' }).default('CURRENT_TIMESTAMP').notNull(),
@@ -396,6 +398,22 @@ export const users = mysqlTable("users", {
 	index("users_openId_unique").on(table.openId),
 ]);
 
+export const notifications = mysqlTable("notifications", {
+	id: int().autoincrement().notNull(),
+	userId: int().notNull(),
+	type: mysqlEnum(['project_completed','payment_received','subscription_expiring','referral_bonus','system']).notNull(),
+	title: varchar({ length: 255 }).notNull(),
+	message: text().notNull(),
+	data: json(),
+	read: boolean().default(false),
+	readAt: timestamp({ mode: 'string' }),
+	createdAt: timestamp({ mode: 'string' }).default('CURRENT_TIMESTAMP').notNull(),
+},
+(table) => [
+	index("notifications_userId_idx").on(table.userId),
+	index("notifications_read_idx").on(table.read),
+]);
+
 export const vipAccounts = mysqlTable("vipAccounts", {
 	id: int().autoincrement().notNull(),
 	userEmail: varchar({ length: 320 }).notNull(),
@@ -408,3 +426,34 @@ export const vipAccounts = mysqlTable("vipAccounts", {
 (table) => [
 	index("vipAccounts_userEmail_unique").on(table.userEmail),
 ]);
+
+// Export Drizzle Insert types for database operations
+export type InsertUser = typeof users.$inferInsert;
+export type InsertProject = typeof projects.$inferInsert;
+export type InsertMediaItem = typeof mediaItems.$inferInsert;
+export type InsertGenerationTask = typeof generationTasks.$inferInsert;
+export type InsertBatchJob = typeof batchJobs.$inferInsert;
+export type InsertQueueTask = typeof queueTasks.$inferInsert;
+export type InsertBatchStatistic = typeof batchStatistics.$inferInsert;
+export type InsertAudioConfiguration = typeof audioConfigurations.$inferInsert;
+export type InsertCryptoPayment = typeof cryptoPayments.$inferInsert;
+export type InsertSubscription = typeof subscriptions.$inferInsert;
+export type InsertReferralProgram = typeof referralProgram.$inferInsert;
+export type InsertReferralCommission = typeof referralCommissions.$inferInsert;
+export type InsertGalleryItem = typeof galleryItems.$inferInsert;
+export type InsertGenerationHistory = typeof generationHistory.$inferInsert;
+export type InsertMediaReference = typeof mediaReferences.$inferInsert;
+export type InsertUserPreference = typeof userPreferences.$inferInsert;
+export type InsertCoinTransaction = typeof coinTransactions.$inferInsert;
+export type InsertPaymentHistory = typeof paymentHistory.$inferInsert;
+export type InsertGenerationPreset = typeof generationPresets.$inferInsert;
+export type InsertUserAnalytic = typeof userAnalytics.$inferInsert;
+export type InsertUserCoin = typeof userCoins.$inferInsert;
+export type InsertVipAccount = typeof vipAccounts.$inferInsert;
+export type InsertConversionFunnel = typeof conversionFunnel.$inferInsert;
+export type InsertCryptoWallet = typeof cryptoWallets.$inferInsert;
+export type InsertGenerationPricing = typeof generationPricing.$inferInsert;
+export type InsertKnowledgeBase = typeof knowledgeBase.$inferInsert;
+export type InsertSupportTicket = typeof supportTickets.$inferInsert;
+export type InsertBatchJobPricing = typeof batchJobPricing.$inferInsert;
+export type InsertNotification = typeof notifications.$inferInsert;

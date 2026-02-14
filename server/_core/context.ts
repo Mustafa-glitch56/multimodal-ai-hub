@@ -3,21 +3,24 @@ import { users } from "../../drizzle/schema";
 import type { InferSelectModel } from "drizzle-orm";
 import { sdk } from "./sdk";
 
-type User = InferSelectModel<typeof users> & { role?: string };
+export type AuthenticatedUser = InferSelectModel<typeof users>;
 
 export type TrpcContext = {
   req: CreateExpressContextOptions["req"];
   res: CreateExpressContextOptions["res"];
-  user: User | null;
+  user: AuthenticatedUser | null;
 };
 
 export async function createContext(
   opts: CreateExpressContextOptions
 ): Promise<TrpcContext> {
-  let user: User | null = null;
+  let user: AuthenticatedUser | null = null;
 
   try {
-    user = await sdk.authenticateRequest(opts.req);
+    const authResult = await sdk.authenticateRequest(opts.req);
+    if (authResult && typeof authResult.id === 'number') {
+      user = authResult as AuthenticatedUser;
+    }
   } catch (error) {
     // Authentication is optional for public procedures.
     user = null;

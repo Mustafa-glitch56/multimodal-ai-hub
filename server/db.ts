@@ -16,6 +16,9 @@ import { ENV } from "./_core/env";
 
 let _db: ReturnType<typeof drizzle> | null = null;
 
+// Export db getter for direct access
+export { getDb as db };
+
 export async function getDb() {
   if (!_db && process.env.DATABASE_URL) {
     try {
@@ -71,11 +74,11 @@ export async function upsertUser(user: InsertUser): Promise<void> {
     }
 
     if (!values.lastSignedIn) {
-      values.lastSignedIn = new Date();
+      values.lastSignedIn = new Date().toISOString();
     }
 
     if (Object.keys(updateSet).length === 0) {
-      updateSet.lastSignedIn = new Date();
+      updateSet.lastSignedIn = new Date().toISOString();
     }
 
     await db.insert(users).values(values).onDuplicateKeyUpdate({
@@ -165,7 +168,7 @@ export async function createMediaItem(
     mediaUrl,
     mediaKey,
     projectId,
-    generatedAt: new Date(),
+    generatedAt: new Date().toISOString(),
   });
 }
 

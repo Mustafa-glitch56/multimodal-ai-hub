@@ -3,7 +3,7 @@
  * إرسال إشعارات تلقائية وتحويل عمولات
  */
 
-import { db } from "../db";
+import { getDb } from "../db";
 import { referralCommissions, subscriptions, coinTransactions, users } from "../../drizzle/schema";
 import { eq, and, lte, gte } from "drizzle-orm";
 import { notifyOwner } from "./notification";
@@ -55,6 +55,9 @@ const DEFAULT_AUTOMATION_RULES: AutomationRule[] = [
  */
 export async function checkCommissionThreshold(): Promise<void> {
   try {
+    const db = await getDb();
+    if (!db) throw new Error("Database not available");
+
     const rule = DEFAULT_AUTOMATION_RULES.find(
       (r) => r.id === "commission-100"
     );
@@ -94,6 +97,9 @@ export async function convertCommissionsToCoins(
   amount: number
 ): Promise<void> {
   try {
+    const db = await getDb();
+    if (!db) throw new Error("Database not available");
+
     // تحديث حالة العمولات
     await db
       .update(referralCommissions)
@@ -141,6 +147,9 @@ export async function convertCommissionsToCoins(
  */
 export async function checkSubscriptionExpiry(): Promise<void> {
   try {
+    const db = await getDb();
+    if (!db) throw new Error("Database not available");
+
     const rule = DEFAULT_AUTOMATION_RULES.find(
       (r) => r.id === "subscription-expiry"
     );

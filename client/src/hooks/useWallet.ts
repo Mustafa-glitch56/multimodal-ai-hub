@@ -107,7 +107,8 @@ export function useWallet() {
         if (result.error) {
           setState((prev) => ({
             ...prev,
-            error: result.error,
+            error: result.error || null,
+            isLoading: false,
           }));
           return null;
         }
@@ -140,7 +141,8 @@ export function useWallet() {
         if (result.error) {
           setState((prev) => ({
             ...prev,
-            error: result.error,
+            error: result.error || null,
+            isLoading: false,
           }));
           return null;
         }

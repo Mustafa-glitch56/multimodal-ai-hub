@@ -138,8 +138,8 @@ export const batchRouter = router({
 
       await updateBatchJob(input.batchId, {
         status: input.status,
-        startedAt: input.status === "processing" ? new Date() : batch.startedAt,
-        completedAt: input.status === "completed" ? new Date() : batch.completedAt,
+        startedAt: input.status === "processing" ? new Date().toISOString() : batch.startedAt,
+        completedAt: input.status === "completed" ? new Date().toISOString() : batch.completedAt,
       });
 
       return { success: true };
